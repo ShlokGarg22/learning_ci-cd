@@ -1,0 +1,40 @@
+name: Deploy Next.js App to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Execute remote ssh commands to deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Navigate to the project directory
+            # (Update this path to where your repository is cloned on the EC2 instance)
+            cd /home/ubuntu/learning_ci-cd/my-app
+            
+            # Pull latest changes from the main branch
+            git pull origin main
+            
+            # Install dependencies
+            npm install
+            
+            # Build the Next.js application
+            npm run build
+            
+            # Restart the PM2 process (or start it if it doesn't exist)
+            # Make sure PM2 is installed globally on your EC2 instance: npm install -g pm2
+            pm2 restart messi-app || pm2 start npm --name "messi-app" -- start
